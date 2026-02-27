@@ -157,6 +157,9 @@ class WorldModel(nn.Module):
         metrics["dyn_loss"] = to_np(torch.mean(dyn_loss))
         metrics["rep_loss"] = to_np(torch.mean(rep_loss))
         metrics["kl"] = to_np(torch.mean(kl_value))
+        # Log actual env reward for exploitation-gap analysis (imag_reward vs env_reward)
+        metrics["env_reward_mean"] = to_np(torch.mean(data["reward"]))
+        metrics["env_reward_std"] = to_np(torch.std(data["reward"]))
         with torch.cuda.amp.autocast(self._use_amp):
             metrics["prior_ent"] = to_np(
                 torch.mean(self.dynamics.get_dist(prior).entropy())
@@ -179,7 +182,8 @@ class WorldModel(nn.Module):
             k: torch.tensor(v, device=self._config.device, dtype=torch.float32)
             for k, v in obs.items()
         }
-        obs["image"] = obs["image"] / 255.0
+        if "image" in obs:
+            obs["image"] = obs["image"] / 255.0
         if "discount" in obs:
             obs["discount"] *= self._config.discount
             # (batch_size, batch_length) -> (batch_size, batch_length, 1)

@@ -4,7 +4,9 @@ import os
 import pathlib
 import sys
 
-os.environ["MUJOCO_GL"] = "osmesa"
+# osmesa is Linux-only software renderer; on Windows use EGL or default
+if os.name != "nt":
+    os.environ["MUJOCO_GL"] = "osmesa"
 
 import numpy as np
 import ruamel.yaml as yaml
@@ -193,6 +195,11 @@ def make_env(config, mode, id):
 
         env = minecraft.make_env(task, size=config.size, break_speed=config.break_speed)
         env = wrappers.OneHotAction(env)
+    elif suite == "antmaze":
+        import envs.antmaze as antmaze
+
+        env = antmaze.AntMazeEnv(task, config.action_repeat, config.size, seed=config.seed + id)
+        env = wrappers.NormalizeActions(env)
     else:
         raise NotImplementedError(suite)
     env = wrappers.TimeLimit(env, config.time_limit)

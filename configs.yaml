@@ -182,3 +182,44 @@ debug:
   prefill: 1
   batch_size: 10
   batch_length: 20
+
+# -----------------------------------------------------------------------
+# AntMaze — state + image, small model for GTX 1050 (3 GB VRAM)
+# Usage: python dreamer.py --configs antmaze --task antmaze_medium-play \
+#          --logdir ./logdir/antmaze_medium
+# -----------------------------------------------------------------------
+antmaze:
+  task: antmaze_medium-play
+  steps: 5e5
+  action_repeat: 1
+  envs: 1
+  time_limit: 700          # ~AntMaze episode length
+  prefill: 1000
+  eval_every: 5000
+  eval_episode_num: 3
+  log_every: 2500
+  train_ratio: 256
+  video_pred_log: true
+  # Small RSSM for 3 GB VRAM
+  dyn_hidden: 256
+  dyn_deter: 256
+  dyn_stoch: 16
+  dyn_discrete: 16
+  units: 256
+  # Use both image CNN and proprio MLP
+  encoder:
+    {mlp_keys: 'proprio', cnn_keys: 'image', act: 'SiLU', norm: True,
+     cnn_depth: 16, kernel_size: 4, minres: 4, mlp_layers: 3, mlp_units: 256,
+     symlog_inputs: True}
+  decoder:
+    {mlp_keys: 'proprio', cnn_keys: 'image', act: 'SiLU', norm: True,
+     cnn_depth: 16, kernel_size: 4, minres: 4, mlp_layers: 3, mlp_units: 256,
+     cnn_sigmoid: False, image_dist: mse, vector_dist: symlog_mse, outscale: 1.0}
+  actor:  {layers: 2, dist: 'normal'}
+  critic: {layers: 2}
+  reward_head: {layers: 2}
+  cont_head:   {layers: 2}
+  batch_size: 16
+  batch_length: 32
+  imag_horizon: 10
+  discount: 0.995          # slightly longer horizon for sparse reward
